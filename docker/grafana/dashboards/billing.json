@@ -1,0 +1,151 @@
+{
+  "title": "WhatsApp Business OS — Billing Dashboard",
+  "uid": "wbos-billing",
+  "schemaVersion": 38,
+  "refresh": "30s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Subscriptions Activated (last 30d)",
+      "type": "stat",
+      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
+      "targets": [{
+        "expr": "sum(increase(wbos_billing_subscription_activated_total[30d]))",
+        "legendFormat": "Activations"
+      }],
+      "options": {"colorMode": "background", "graphMode": "area"}
+    },
+    {
+      "id": 2,
+      "title": "Payments Succeeded (last 30d)",
+      "type": "stat",
+      "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4},
+      "targets": [{
+        "expr": "sum(increase(wbos_billing_payment_success_total[30d]))",
+        "legendFormat": "Payments"
+      }],
+      "options": {"colorMode": "background", "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "green"}}}}
+    },
+    {
+      "id": 3,
+      "title": "Payments Failed (last 30d)",
+      "type": "stat",
+      "gridPos": {"x": 12, "y": 0, "w": 6, "h": 4},
+      "targets": [{
+        "expr": "sum(increase(wbos_billing_payment_failed_total[30d]))",
+        "legendFormat": "Failures"
+      }],
+      "options": {"colorMode": "background", "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "red"}}}}
+    },
+    {
+      "id": 4,
+      "title": "Grace Periods Started (last 30d)",
+      "type": "stat",
+      "gridPos": {"x": 18, "y": 0, "w": 6, "h": 4},
+      "targets": [{
+        "expr": "sum(increase(wbos_billing_grace_period_started_total[30d]))",
+        "legendFormat": "Grace Periods"
+      }],
+      "options": {"colorMode": "background", "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "orange"}}}}
+    },
+    {
+      "id": 5,
+      "title": "Subscriptions by Plan (active)",
+      "type": "piechart",
+      "gridPos": {"x": 0, "y": 4, "w": 12, "h": 8},
+      "targets": [{
+        "expr": "sum by (plan) (increase(wbos_billing_subscription_activated_total[90d])) - sum by (plan) (increase(wbos_billing_subscription_cancelled_total[90d]))",
+        "legendFormat": "{{plan}}"
+      }]
+    },
+    {
+      "id": 6,
+      "title": "Payment Success Rate by Provider",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 4, "w": 12, "h": 8},
+      "targets": [
+        {
+          "expr": "rate(wbos_billing_payment_success_total{provider=\"PAYSTACK\"}[5m])",
+          "legendFormat": "Paystack Success"
+        },
+        {
+          "expr": "rate(wbos_billing_payment_success_total{provider=\"FLUTTERWAVE\"}[5m])",
+          "legendFormat": "Flutterwave Success"
+        },
+        {
+          "expr": "rate(wbos_billing_payment_failed_total[5m])",
+          "legendFormat": "All Failures"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Checkout Initiations by Plan",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 12, "w": 12, "h": 8},
+      "targets": [{
+        "expr": "sum by (plan) (rate(wbos_billing_checkout_initiated_total[5m]))",
+        "legendFormat": "{{plan}}"
+      }]
+    },
+    {
+      "id": 8,
+      "title": "Webhooks Received vs Rejected",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 12, "w": 12, "h": 8},
+      "targets": [
+        {
+          "expr": "sum by (provider) (rate(wbos_billing_webhook_received_total[5m]))",
+          "legendFormat": "Received - {{provider}}"
+        },
+        {
+          "expr": "sum by (provider) (rate(wbos_billing_webhook_rejected_total[5m]))",
+          "legendFormat": "Rejected - {{provider}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Trial Expirations (last 30d)",
+      "type": "stat",
+      "gridPos": {"x": 0, "y": 20, "w": 6, "h": 4},
+      "targets": [{
+        "expr": "sum(increase(wbos_billing_trial_expired_total[30d]))",
+        "legendFormat": "Expired Trials"
+      }],
+      "options": {"colorMode": "background"}
+    },
+    {
+      "id": 10,
+      "title": "Refunds (last 30d)",
+      "type": "stat",
+      "gridPos": {"x": 6, "y": 20, "w": 6, "h": 4},
+      "targets": [{
+        "expr": "sum(increase(wbos_billing_payment_refund_total[30d]))",
+        "legendFormat": "Refunds"
+      }],
+      "options": {"colorMode": "background"}
+    },
+    {
+      "id": 11,
+      "title": "Checkout Duration P95 (ms)",
+      "type": "stat",
+      "gridPos": {"x": 12, "y": 20, "w": 6, "h": 4},
+      "targets": [{
+        "expr": "histogram_quantile(0.95, rate(wbos_billing_checkout_duration_seconds_bucket[5m])) * 1000",
+        "legendFormat": "P95 Latency"
+      }]
+    },
+    {
+      "id": 12,
+      "title": "Cancellation Rate (30d)",
+      "type": "stat",
+      "gridPos": {"x": 18, "y": 20, "w": 6, "h": 4},
+      "targets": [{
+        "expr": "sum(increase(wbos_billing_subscription_cancelled_total[30d])) / sum(increase(wbos_billing_subscription_activated_total[30d])) * 100",
+        "legendFormat": "Churn %"
+      }],
+      "options": {"colorMode": "background"}
+    }
+  ]
+}

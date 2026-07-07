@@ -1,0 +1,204 @@
+spring:
+  application:
+    name: whatsapp-business-os
+
+  # ── DATABASE ──────────────────────────────────────────────────
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/whatsapp_business_os}
+    username: ${DB_USERNAME:mac}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      pool-name: WbosHikariPool
+
+  # ── JPA ───────────────────────────────────────────────────────
+  jpa:
+    hibernate:
+      ddl-auto: validate          # Flyway owns schema; Hibernate only validates
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        default_schema: public
+        jdbc:
+          batch_size: 50
+          order_inserts: true
+          order_updates: true
+
+  # ── FLYWAY ────────────────────────────────────────────────────
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    validate-on-migrate: true
+
+  # ── REDIS ─────────────────────────────────────────────────────
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 2
+
+  # ── RABBITMQ ──────────────────────────────────────────────────
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    virtual-host: ${RABBITMQ_VHOST:/}
+    listener:
+      simple:
+        retry:
+          enabled: true
+          initial-interval: 1000ms
+          max-attempts: 5
+          multiplier: 2.0
+          max-interval: 30000ms
+
+  # ── MAIL ──────────────────────────────────────────────────────
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:aholemmy@gmail.com}
+    password: ${MAIL_PASSWORD:bymfyigexztqlysq}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+  # ── JACKSON ───────────────────────────────────────────────────
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+      fail-on-empty-beans: false
+    deserialization:
+      fail-on-unknown-properties: false
+    default-property-inclusion: non_null
+    time-zone: UTC
+
+# ── SERVER ────────────────────────────────────────────────────
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    context-path: /
+  compression:
+    enabled: true
+    mime-types: application/json,application/xml,text/html,text/xml,text/plain
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+
+# ── ACTUATOR ──────────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: when-authorized
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+# ── SPRINGDOC / SWAGGER ───────────────────────────────────────
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+    display-request-duration: true
+    try-it-out-enabled: true
+  show-actuator: false
+  packages-to-scan: com.whatsappbusinessos
+
+# ── APP CUSTOM PROPERTIES ─────────────────────────────────────
+app:
+  # JWT
+  jwt:
+    secret: ${JWT_SECRET:ThisIsAVeryLongSecretKeyForDevelopmentOnlyPleaseChangeInProduction2024!}
+    access-token-expiry-ms: ${JWT_ACCESS_EXPIRY_MS:900000}       # 15 minutes
+    refresh-token-expiry-ms: ${JWT_REFRESH_EXPIRY_MS:604800000}  # 7 days
+
+  # Rate Limiting
+  rate-limit:
+    authenticated-rpm: ${RATE_LIMIT_AUTH_RPM:1000}       # requests per minute per user
+    unauthenticated-rpm: ${RATE_LIMIT_UNAUTH_RPM:100}     # requests per minute per IP
+
+  # WhatsApp BSP (abstracted — swap implementation via config)
+  whatsapp:
+    bsp-provider: ${BSP_PROVIDER:mock}                    # mock | meta | threesixty
+    api-base-url: ${BSP_API_BASE_URL:http://localhost:9090/mock}
+    api-key: ${BSP_API_KEY:dev-key}
+    webhook-verify-token: ${BSP_WEBHOOK_VERIFY_TOKEN:dev-webhook-token}
+    webhook-secret: ${BSP_WEBHOOK_SECRET:dev-webhook-secret}
+    max-media-size-bytes: 20971520                         # 20MB
+
+  # Billing
+  billing:
+    callback-base-url: ${BILLING_CALLBACK_BASE_URL:https://app.whatsappbusinessos.com}
+    paystack-secret-key: ${PAYSTACK_SECRET_KEY:sk_test_placeholder}
+    paystack-public-key: ${PAYSTACK_PUBLIC_KEY:pk_test_placeholder}
+    flutterwave-secret-key: ${FLUTTERWAVE_SECRET_KEY:fw_test_placeholder}
+    grace-period-days: 7
+    trial-period-days: 14
+
+  # SLA defaults (in minutes)
+  sla:
+    default-first-response-minutes: 60
+    default-resolution-minutes: 1440   # 24 hours
+
+  # CORS
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
+
+  # Email
+  mail:
+    from-address: ${MAIL_FROM:noreply@whatsappbusinessos.com}
+    from-name: WhatsApp Business OS
+
+  # Feature flags
+  features:
+    two-factor-auth-enabled: ${FEATURE_2FA:true}
+    ai-reply-assistant-enabled: ${FEATURE_AI_REPLY:false}  # Phase 3
+
+---
+# ── BSP Provider Profiles ─────────────────────────────────────
+# Activate one of these by setting: app.whatsapp.bsp-provider=<value>
+
+# Profile: Meta Cloud API (direct)
+# spring.config.activate.on-profile: meta
+# app:
+#   whatsapp:
+#     bsp-provider: meta
+#     api-key: ${META_SYSTEM_USER_TOKEN}         # System User Access Token from Meta Business Suite
+#     webhook-verify-token: ${BSP_WEBHOOK_VERIFY_TOKEN}
+#     webhook-secret: ${META_APP_SECRET}          # App Secret from Meta App Dashboard
+#     # api-base-url is not used for Meta — always uses graph.facebook.com/v19.0
+
+# Profile: 360Dialog
+# spring.config.activate.on-profile: threesixty
+# app:
+#   whatsapp:
+#     bsp-provider: threesixty
+#     api-base-url: https://waba.360dialog.io/v1
+#     api-key: ${D360_API_KEY}                   # D360-API-KEY from hub.360dialog.com
+#     webhook-verify-token: ${BSP_WEBHOOK_VERIFY_TOKEN}
+#     webhook-secret: ${D360_WEBHOOK_SECRET}

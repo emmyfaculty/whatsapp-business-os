@@ -1,0 +1,32 @@
+# ============================================================
+# application-threesixty.yml
+# Profile for 360Dialog BSP
+#
+# Activate with:  SPRING_PROFILES_ACTIVE=threesixty
+#               or  --spring.profiles.active=threesixty
+#
+# Required environment variables:
+#   D360_API_KEY              — API key from hub.360dialog.com → Developer → API Keys
+#   D360_WEBHOOK_SECRET       — Webhook secret from hub.360dialog.com → Webhooks
+#   BSP_WEBHOOK_VERIFY_TOKEN  — Verify token you configure in 360Dialog hub
+#
+# Setup steps:
+#   1. Sign up at https://www.360dialog.com/ and complete business verification
+#   2. Log in to https://hub.360dialog.com/
+#   3. Go to Developer → API Keys → Create new key
+#   4. Go to Webhooks → Add webhook URL: https://your-domain/api/v1/webhooks/whatsapp
+#   5. Subscribe to: messages, message_status_updates
+#   6. Note the webhook secret (shown once — store it securely)
+#   7. For Nigerian market: 360Dialog supports all Nigerian mobile numbers via Meta
+#
+# Sandbox testing:
+#   360Dialog provides sandbox numbers that don't require Meta approval.
+#   Use these for development before going live.
+# ============================================================
+app:
+  whatsapp:
+    bsp-provider: threesixty
+    api-base-url: https://waba.360dialog.io/v1
+    api-key: ${D360_API_KEY}
+    webhook-verify-token: ${BSP_WEBHOOK_VERIFY_TOKEN}
+    webhook-secret: ${D360_WEBHOOK_SECRET}

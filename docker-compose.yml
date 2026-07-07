@@ -1,0 +1,184 @@
+version: '3.9'
+
+# ============================================================
+# WhatsApp Business OS — Local Development Stack
+#
+# Usage:
+#   docker compose up -d          Start all services
+#   docker compose down           Stop all services
+#   docker compose logs -f app    Follow app logs
+#
+# After starting: http://localhost:8080/swagger-ui.html
+# ============================================================
+
+services:
+
+  # ── PostgreSQL 16 ────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: wbos-postgres
+    environment:
+      POSTGRES_DB: whatsapp_business_os
+      POSTGRES_USER: wbos
+      POSTGRES_PASSWORD: wbos_dev
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wbos -d whatsapp_business_os"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - wbos-network
+
+  # ── Redis 7 ──────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: wbos-redis
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - wbos-network
+
+  # ── RabbitMQ 3.12 ─────────────────────────────────────────────
+  rabbitmq:
+    image: rabbitmq:3.12-management-alpine
+    container_name: wbos-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: wbos
+      RABBITMQ_DEFAULT_PASS: wbos_dev
+      RABBITMQ_DEFAULT_VHOST: /
+    ports:
+      - "5672:5672"
+      - "15672:15672"  # Management UI: http://localhost:15672
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+    networks:
+      - wbos-network
+
+  # ── Spring Boot Application ───────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: wbos-app
+    ports:
+      - "8080:8080"
+    environment:
+      # Database
+      DB_URL: jdbc:postgresql://postgres:5432/whatsapp_business_os
+      DB_USERNAME: wbos
+      DB_PASSWORD: wbos_dev
+      # Redis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      # RabbitMQ
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: wbos
+      RABBITMQ_PASSWORD: wbos_dev
+      # JWT (CHANGE IN PRODUCTION)
+      JWT_SECRET: "LocalDevSecretKeyMustBe256BitsAtMinimumForHS256PleaseChangeThisNow!"
+      # WhatsApp (mock in dev)
+      BSP_PROVIDER: mock
+      BSP_WEBHOOK_VERIFY_TOKEN: dev-webhook-token
+      # CORS (Next.js / Vite dev server)
+      CORS_ALLOWED_ORIGINS: "http://localhost:3000,http://localhost:5173"
+      # Spring profile
+      SPRING_PROFILES_ACTIVE: dev
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    volumes:
+      - app_logs:/app/logs
+    networks:
+      - wbos-network
+    restart: unless-stopped
+
+# ── Optional: Adminer (Database UI) ────────────────────────────
+  adminer:
+    image: adminer:4
+    container_name: wbos-adminer
+    ports:
+      - "8888:8080"
+    depends_on:
+      - postgres
+    networks:
+      - wbos-network
+    profiles:
+      - tools  # Start with: docker compose --profile tools up -d
+
+volumes:
+  postgres_data:
+  redis_data:
+  rabbitmq_data:
+  app_logs:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  wbos-network:
+    driver: bridge
+
+  # ── Prometheus ────────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v2.50.1
+    container_name: wbos-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+      - '--web.console.templates=/usr/share/prometheus/consoles'
+      - '--storage.tsdb.retention.time=15d'
+    depends_on:
+      - app
+    networks:
+      - wbos-network
+    profiles:
+      - monitoring
+
+  # ── Grafana ───────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:10.3.3
+    container_name: wbos-grafana
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: wbos_grafana_dev
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/billing.json
+    volumes:
+      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    networks:
+      - wbos-network
+    profiles:
+      - monitoring

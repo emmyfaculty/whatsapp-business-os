@@ -1,0 +1,29 @@
+# ============================================================
+# application-meta.yml
+# Profile for Meta WhatsApp Cloud API (direct)
+#
+# Activate with:  SPRING_PROFILES_ACTIVE=meta
+#               or  --spring.profiles.active=meta
+#
+# Required environment variables:
+#   META_SYSTEM_USER_TOKEN   — System User Access Token from Meta Business Suite
+#                              (never expires unless manually revoked)
+#   META_APP_SECRET          — App Secret from Meta App Dashboard → Basic Settings
+#   BSP_WEBHOOK_VERIFY_TOKEN — Random string you set when registering the webhook URL
+#
+# Setup steps:
+#   1. Create a Meta Developer App at https://developers.facebook.com/
+#   2. Add WhatsApp product to your app
+#   3. Create a System User in Meta Business Suite → Settings → Users → System Users
+#   4. Generate a System User Access Token with whatsapp_business_messaging permission
+#   5. Add a test phone number (or submit for production access)
+#   6. Register webhook URL: https://your-domain/api/v1/webhooks/whatsapp
+#   7. Subscribe to: messages, message_deliveries, message_reads
+# ============================================================
+app:
+  whatsapp:
+    bsp-provider: meta
+    # No api-base-url for Meta — always uses https://graph.facebook.com/v19.0
+    api-key: ${META_SYSTEM_USER_TOKEN}
+    webhook-verify-token: ${BSP_WEBHOOK_VERIFY_TOKEN}
+    webhook-secret: ${META_APP_SECRET}

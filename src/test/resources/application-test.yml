@@ -1,0 +1,42 @@
+spring:
+  datasource:
+    url: jdbc:tc:postgresql:16:///whatsapp_business_os_test?TC_REUSABLE=true
+    username: test
+    password: test
+    driver-class-name: org.testcontainers.jdbc.ContainerDatabaseDriver
+  flyway:
+    enabled: true
+  jpa:
+    show-sql: false
+  data:
+    redis:
+      host: localhost  # overridden by @DynamicPropertySource in integration tests
+      port: 6379
+
+app:
+  jwt:
+    secret: TestSecretKeyForJwtSigningMustBeAtLeast256BitsLongForHS256Algorithm!
+    access-token-expiry-ms: 900000
+    refresh-token-expiry-ms: 604800000
+  whatsapp:
+    bsp-provider: mock
+    webhook-verify-token: test-webhook-token
+    webhook-secret: test-webhook-secret
+  billing:
+    grace-period-days: 7
+    trial-period-days: 14
+  features:
+    two-factor-auth-enabled: false
+
+
+  billing:
+    callback-base-url: https://test.whatsappbusinessos.com
+    paystack-secret-key: sk_test_wbos_integration_test_secret_key
+    paystack-public-key: pk_test_xxx
+    flutterwave-secret-key: FLWSECK_TEST-wbos_flw_integration_key
+    grace-period-days: 7
+    trial-period-days: 14
+logging:
+  level:
+    com.whatsappbusinessos: DEBUG
+    org.springframework.security: DEBUG
